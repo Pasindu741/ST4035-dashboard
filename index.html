@@ -1,0 +1,913 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ST4035 Logistic Regression Dashboard</title>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Trebuchet MS", Arial, sans-serif;
+        background: #eef2f1;
+        color: #1f2933;
+    }
+
+    .top-bar {
+        background: linear-gradient(135deg, #12343b, #2d545e);
+        color: white;
+        padding: 24px 35px;
+        border-bottom: 6px solid #e1b382;
+    }
+
+    .top-bar h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: 0.5px;
+    }
+
+    .top-bar p {
+        margin-top: 8px;
+        font-size: 15px;
+        color: #e8f1f2;
+    }
+
+    .page {
+        padding: 24px;
+        max-width: 1350px;
+        margin: auto;
+    }
+
+    .control-panel {
+        background: white;
+        padding: 22px;
+        border-radius: 18px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 22px;
+        border-left: 7px solid #2d545e;
+    }
+
+    .box label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 8px;
+        color: #12343b;
+        font-size: 14px;
+    }
+
+    input[type="range"] {
+        width: 100%;
+        accent-color: #c45c2c;
+    }
+
+    .value-text {
+        font-size: 15px;
+        font-weight: bold;
+        color: #c45c2c;
+    }
+
+    .btn-group button {
+        border: 1px solid #2d545e;
+        background: #f8faf9;
+        color: #12343b;
+        padding: 8px 10px;
+        margin: 3px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: bold;
+        transition: 0.15s ease;
+    }
+
+    .btn-group button:hover {
+        background: #edf4f5;
+        transform: translateY(-1px);
+    }
+
+    .btn-group button.active {
+        background: #2d545e;
+        color: white;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+    }
+
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 22px;
+    }
+
+    .card {
+        background: #ffffff;
+        padding: 18px;
+        border-radius: 17px;
+        box-shadow: 0 5px 16px rgba(0,0,0,0.08);
+        border-top: 5px solid #e1b382;
+    }
+
+    .card h3 {
+        margin: 0;
+        color: #52616b;
+        font-size: 14px;
+    }
+
+    .card p {
+        margin: 9px 0 0;
+        font-size: 27px;
+        font-weight: bold;
+        color: #12343b;
+    }
+
+    #class1Card {
+        color: #c45c2c;
+    }
+
+    #class0Card {
+        color: #2d545e;
+    }
+
+    #ratioCard {
+        color: #a86822;
+    }
+
+    .chart-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        align-items: start;
+    }
+
+    .chart {
+        background: white;
+        padding: 12px;
+        border-radius: 18px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+        height: 430px;
+        overflow: hidden;
+    }
+
+    .chart > div {
+        width: 100%;
+        height: 405px;
+    }
+
+    .footer-box {
+        margin-top: 24px;
+        background: #12343b;
+        color: white;
+        border-radius: 18px;
+        padding: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        text-align: center;
+        font-weight: bold;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+    }
+
+    .footer-box span {
+        color: #e1b382;
+        display: block;
+        margin-top: 5px;
+        font-size: 18px;
+    }
+
+    .small-note {
+        margin-top: 12px;
+        text-align: center;
+        color: #52616b;
+        font-size: 12px;
+    }
+
+    @media(max-width: 1280px) {
+        .page {
+            padding: 18px;
+        }
+
+        .chart {
+            height: 415px;
+        }
+
+        .chart > div {
+            height: 390px;
+        }
+    }
+
+    @media(max-width: 1000px) {
+        .control-panel, .cards, .chart-grid, .footer-box {
+            grid-template-columns: 1fr;
+        }
+
+        .chart {
+            height: 420px;
+        }
+
+        .chart > div {
+            height: 395px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="top-bar">
+    <h1>Binary Logistic Regression Interactive Dashboard</h1>
+</div>
+
+<div class="page">
+
+    <div class="control-panel">
+        <div class="box">
+            <label>Sample Size: <span id="nText" class="value-text">750</span></label>
+            <input type="range" id="nSlider" min="100" max="2000" step="50" value="750">
+        </div>
+
+        <div class="box">
+            <label>Minority Class %: <span id="imbText" class="value-text">20%</span></label>
+            <input type="range" id="imbSlider" min="5" max="50" step="5" value="20">
+        </div>
+
+        <div class="box">
+            <label>Balancing Method</label>
+            <div class="btn-group" id="balanceButtons">
+                <button class="active" data-value="None">None</button>
+                <button data-value="Oversampling">Oversampling</button>
+                <button data-value="Undersampling">Undersampling</button>
+                <button data-value="SMOTE">SMOTE</button>
+            </div>
+        </div>
+
+        <div class="box">
+            <label>Link Function</label>
+            <div class="btn-group" id="linkButtons">
+                <button class="active" data-value="Logit">Logit</button>
+                <button data-value="Probit">Probit</button>
+                <button data-value="Cloglog">Complementary log-log</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cards">
+        <div class="card"><h3>Total Samples</h3><p id="totalCard"></p></div>
+        <div class="card"><h3>Class 1 Count</h3><p id="class1Card"></p></div>
+        <div class="card"><h3>Class 0 Count</h3><p id="class0Card"></p></div>
+        <div class="card"><h3>Imbalance Ratio</h3><p id="ratioCard"></p></div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="chart"><div id="classChart"></div></div>
+        <div class="chart"><div id="probChart"></div></div>
+        <div class="chart"><div id="rocChart"></div></div>
+        <div class="chart"><div id="cmChart"></div></div>
+    </div>
+
+    <div class="footer-box">
+        <div>AUC <span id="aucFoot"></span></div>
+        <div>Accuracy <span id="accFoot"></span></div>
+        <div>Sensitivity <span id="sensFoot"></span></div>
+        <div>Specificity <span id="specFoot"></span></div>
+        <div>Link <span id="linkFoot"></span></div>
+        <div>Balance <span id="balFoot"></span></div>
+    </div>
+
+    
+
+</div>
+
+<script>
+let balanceMethod = "None";
+let linkFunction = "Logit";
+
+const plotConfig = {
+    responsive: true,
+    displayModeBar: false
+};
+
+// Link functions
+function erf(x) {
+    let sign = x >= 0 ? 1 : -1;
+    x = Math.abs(x);
+
+    let a1 = 0.254829592;
+    let a2 = -0.284496736;
+    let a3 = 1.421413741;
+    let a4 = -1.453152027;
+    let a5 = 1.061405429;
+    let p = 0.3275911;
+
+    let t = 1 / (1 + p * x);
+    let y = 1 - (((((a5*t + a4)*t) + a3)*t + a2)*t + a1)*t*Math.exp(-x*x);
+
+    return sign * y;
+}
+
+function invLink(eta, type) {
+    if (type === "Logit") {
+        return 1 / (1 + Math.exp(-eta));
+    }
+
+    if (type === "Probit") {
+        return 0.5 * (1 + erf(eta / Math.sqrt(2)));
+    }
+
+    return 1 - Math.exp(-Math.exp(eta));
+}
+
+// Simple deterministic data generator
+function seededRandom(seed) {
+    let x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+}
+
+function normalValue(i, mean, sd) {
+    let u1 = seededRandom(i * 12.9898 + 78.233);
+    let u2 = seededRandom(i * 39.3467 + 11.135);
+
+    if (u1 < 0.0001) {
+        u1 = 0.0001;
+    }
+
+    let z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return mean + sd * z;
+}
+
+function createOriginalData(n, minorityPercent) {
+    let n1 = Math.max(1, Math.round(n * minorityPercent));
+    let n0 = n - n1;
+
+    let x = [];
+    let y = [];
+
+    // Majority class
+    for (let i = 0; i < n0; i++) {
+        let x1 = normalValue(i + 25, -0.75, 1.05);
+        let x2 = normalValue(i + 1500, -0.35, 1.00);
+
+        x.push([x1, x2]);
+        y.push(0);
+    }
+
+    // Minority class
+    for (let i = 0; i < n1; i++) {
+        let x1 = normalValue(i + 6000, 0.95, 1.05);
+        let x2 = normalValue(i + 9300, 0.65, 1.00);
+
+        x.push([x1, x2]);
+        y.push(1);
+    }
+
+    return {
+        x: x,
+        y: y,
+        n0: n0,
+        n1: n1
+    };
+}
+
+// Balancing methods
+function applyBalancing(raw, method) {
+    let x0 = [];
+    let x1 = [];
+
+    for (let i = 0; i < raw.y.length; i++) {
+        if (raw.y[i] === 0) {
+            x0.push(raw.x[i]);
+        } else {
+            x1.push(raw.x[i]);
+        }
+    }
+
+    let b0 = x0.slice();
+    let b1 = x1.slice();
+
+    if (method === "Oversampling") {
+        let target = b0.length;
+
+        while (b1.length < target) {
+            let k = b1.length % x1.length;
+
+            // repeated minority points with a tiny change
+            let noise1 = Math.sin(b1.length * 0.37) * 0.025;
+            let noise2 = Math.cos(b1.length * 0.31) * 0.025;
+
+            b1.push([
+                x1[k][0] + noise1,
+                x1[k][1] + noise2
+            ]);
+        }
+    }
+
+    if (method === "Undersampling") {
+        b0 = b0.slice(0, b1.length);
+    }
+
+    if (method === "SMOTE") {
+        // simple SMOTE-style interpolation
+        // The assignment says the synthetic minority count can approach
+        // about 85% of the majority count.
+        let target = Math.round(b0.length * 0.85);
+
+        while (b1.length < target) {
+            let a = b1.length % x1.length;
+            let b = (b1.length * 5 + 3) % x1.length;
+            let lambda = ((b1.length * 7) % 10) / 10;
+
+            let newX1 = lambda * x1[a][0] + (1 - lambda) * x1[b][0];
+            let newX2 = lambda * x1[a][1] + (1 - lambda) * x1[b][1];
+
+            b1.push([newX1, newX2]);
+        }
+    }
+
+    let x = [];
+    let y = [];
+
+    for (let i = 0; i < b0.length; i++) {
+        x.push(b0[i]);
+        y.push(0);
+    }
+
+    for (let i = 0; i < b1.length; i++) {
+        x.push(b1[i]);
+        y.push(1);
+    }
+
+    return {
+        x: x,
+        y: y,
+        n0: b0.length,
+        n1: b1.length
+    };
+}
+
+// Fitted binary model
+function standardise2D(x) {
+    let n = x.length;
+    let mean1 = 0;
+    let mean2 = 0;
+
+    for (let i = 0; i < n; i++) {
+        mean1 += x[i][0];
+        mean2 += x[i][1];
+    }
+
+    mean1 /= n;
+    mean2 /= n;
+
+    let sd1 = 0;
+    let sd2 = 0;
+
+    for (let i = 0; i < n; i++) {
+        sd1 += Math.pow(x[i][0] - mean1, 2);
+        sd2 += Math.pow(x[i][1] - mean2, 2);
+    }
+
+    sd1 = Math.sqrt(sd1 / n);
+    sd2 = Math.sqrt(sd2 / n);
+
+    if (sd1 === 0) sd1 = 1;
+    if (sd2 === 0) sd2 = 1;
+
+    let xs = [];
+
+    for (let i = 0; i < n; i++) {
+        xs.push([
+            (x[i][0] - mean1) / sd1,
+            (x[i][1] - mean2) / sd2
+        ]);
+    }
+
+    return xs;
+}
+
+function fitBinaryModel(x, y, linkName) {
+    let xs = standardise2D(x);
+
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+
+    let lr = 0.075;
+
+    for (let iter = 0; iter < 600; iter++) {
+        let g0 = 0;
+        let g1 = 0;
+        let g2 = 0;
+
+        for (let i = 0; i < xs.length; i++) {
+            let eta = b0 + b1 * xs[i][0] + b2 * xs[i][1];
+            let p = invLink(eta, linkName);
+
+            if (p < 0.0001) p = 0.0001;
+            if (p > 0.9999) p = 0.9999;
+
+            let err = p - y[i];
+
+            g0 += err;
+            g1 += err * xs[i][0];
+            g2 += err * xs[i][1];
+        }
+
+        g0 /= xs.length;
+        g1 /= xs.length;
+        g2 /= xs.length;
+
+        b0 -= lr * g0;
+        b1 -= lr * g1;
+        b2 -= lr * g2;
+    }
+
+    let probs = [];
+
+    for (let i = 0; i < xs.length; i++) {
+        let eta = b0 + b1 * xs[i][0] + b2 * xs[i][1];
+        let p = invLink(eta, linkName);
+
+        if (p < 0.0001) p = 0.0001;
+        if (p > 0.9999) p = 0.9999;
+
+        probs.push(p);
+    }
+
+    return {
+        probs: probs,
+        beta0: b0,
+        beta1: b1,
+        beta2: b2
+    };
+}
+
+// Performance measures
+function rocValues(y, probs) {
+    let points = [];
+
+    for (let t = 0; t <= 1.0001; t += 0.01) {
+        let tp = 0;
+        let fp = 0;
+        let tn = 0;
+        let fn = 0;
+
+        for (let i = 0; i < y.length; i++) {
+            let pred = probs[i] >= t ? 1 : 0;
+
+            if (y[i] === 1 && pred === 1) tp++;
+            if (y[i] === 1 && pred === 0) fn++;
+            if (y[i] === 0 && pred === 1) fp++;
+            if (y[i] === 0 && pred === 0) tn++;
+        }
+
+        let tpr = tp / ((tp + fn) || 1);
+        let fpr = fp / ((fp + tn) || 1);
+
+        points.push({
+            fpr: fpr,
+            tpr: tpr
+        });
+    }
+
+    points.sort((a, b) => a.fpr - b.fpr);
+
+    let auc = 0;
+
+    for (let i = 1; i < points.length; i++) {
+        let dx = points[i].fpr - points[i - 1].fpr;
+        let avgY = (points[i].tpr + points[i - 1].tpr) / 2;
+        auc += dx * avgY;
+    }
+
+    if (auc < 0) auc = 0;
+    if (auc > 1) auc = 1;
+
+    return {
+        points: points,
+        auc: auc
+    };
+}
+
+function confusionStats(y, probs) {
+    let tp = 0;
+    let fp = 0;
+    let tn = 0;
+    let fn = 0;
+
+    for (let i = 0; i < y.length; i++) {
+        let pred = probs[i] >= 0.5 ? 1 : 0;
+
+        if (y[i] === 1 && pred === 1) tp++;
+        if (y[i] === 1 && pred === 0) fn++;
+        if (y[i] === 0 && pred === 0) tn++;
+        if (y[i] === 0 && pred === 1) fp++;
+    }
+
+    let pos = (tp + fn) || 1;
+    let neg = (tn + fp) || 1;
+    let total = tp + tn + fp + fn;
+
+    return {
+        tpr: tp / pos,
+        fnr: fn / pos,
+        tnr: tn / neg,
+        fpr: fp / neg,
+        sensitivity: tp / pos,
+        specificity: tn / neg,
+        accuracy: (tp + tn) / total
+    };
+}
+
+function runCalculation(n, minorityPercent, balance, link) {
+    let raw = createOriginalData(n, minorityPercent);
+    let balanced = applyBalancing(raw, balance);
+    let model = fitBinaryModel(balanced.x, balanced.y, link);
+    let roc = rocValues(balanced.y, model.probs);
+    let cm = confusionStats(balanced.y, model.probs);
+
+    return {
+        raw: raw,
+        balanced: balanced,
+        model: model,
+        roc: roc,
+        cm: cm
+    };
+}
+
+// Plotting
+function drawClassChart(d) {
+    Plotly.react("classChart", [
+        {
+            x: ["Before", "After"],
+            y: [d.raw.n1, d.balanced.n1],
+            name: "Class 1",
+            type: "bar",
+            marker: {color: "#c45c2c"},
+            text: [d.raw.n1, d.balanced.n1],
+            textposition: "auto"
+        },
+        {
+            x: ["Before", "After"],
+            y: [d.raw.n0, d.balanced.n0],
+            name: "Class 0",
+            type: "bar",
+            marker: {color: "#2d545e"},
+            text: [d.raw.n0, d.balanced.n0],
+            textposition: "auto"
+        }
+    ], {
+        height: 395,
+        title: "Class Distribution Before and After Balancing",
+        barmode: "group",
+        font: {family: "Trebuchet MS", size: 14, color: "#1f2933"},
+        margin: {t: 55, l: 55, r: 20, b: 70},
+        paper_bgcolor: "white",
+        plot_bgcolor: "#f8faf9",
+        yaxis: {
+            title: "Count",
+            gridcolor: "#dde6eb",
+            zerolinecolor: "#cfd8dc"
+        },
+        legend: {
+            orientation: "h",
+            y: -0.16
+        }
+    }, plotConfig);
+}
+
+function drawLinkChart() {
+    let eta = [];
+    let logit = [];
+    let probit = [];
+    let cloglog = [];
+
+    for (let x = -4; x <= 4.01; x += 0.08) {
+        eta.push(x);
+        logit.push(invLink(x, "Logit"));
+        probit.push(invLink(x, "Probit"));
+        cloglog.push(invLink(x, "Cloglog"));
+    }
+
+    Plotly.react("probChart", [
+        {
+            x: eta, y: logit, name: "Logit",
+            mode: "lines",
+            line: {color: "#2d545e", width: linkFunction === "Logit" ? 5 : 2, dash: "solid"}
+        },
+        {
+            x: eta, y: probit, name: "Probit",
+            mode: "lines",
+            line: {color: "#c45c2c", width: linkFunction === "Probit" ? 5 : 2, dash: "dash"}
+        },
+        {
+            x: eta, y: cloglog, name: "Complementary log-log",
+            mode: "lines",
+            line: {color: "#607d3b", width: linkFunction === "Cloglog" ? 5 : 2, dash: "dot"}
+        }
+    ], {
+        height: 395,
+        title: "Fitted Probability Curves",
+        font: {family: "Trebuchet MS", size: 14, color: "#1f2933"},
+        margin: {t: 55, l: 55, r: 20, b: 70},
+        paper_bgcolor: "white",
+        plot_bgcolor: "#f8faf9",
+        xaxis: {
+            title: "Linear predictor eta",
+            range: [-4, 4],
+            gridcolor: "#dde6eb",
+            zerolinecolor: "#cfd8dc"
+        },
+        yaxis: {
+            title: "P(Y = 1 | eta)",
+            range: [0, 1],
+            gridcolor: "#dde6eb"
+        },
+        legend: {
+            orientation: "v",
+            x: 0.02,
+            y: 0.98,
+            bgcolor: "rgba(255,255,255,0.85)",
+            bordercolor: "#d9e3ea",
+            borderwidth: 1
+        }
+    }, plotConfig);
+}
+
+function drawRocChart(d) {
+    Plotly.react("rocChart", [
+        {
+            x: d.roc.points.map(p => p.fpr),
+            y: d.roc.points.map(p => p.tpr),
+            mode: "lines",
+            name: "ROC curve",
+            line: {color: "#c45c2c", width: 4},
+            fill: "tozeroy",
+            fillcolor: "rgba(196,92,44,0.14)"
+        },
+        {
+            x: [0, 1],
+            y: [0, 1],
+            mode: "lines",
+            name: "Random classifier",
+            line: {color: "#555", width: 2, dash: "dash"}
+        }
+    ], {
+        height: 395,
+        title: "ROC Curve  |  AUC = " + d.roc.auc.toFixed(3),
+        font: {family: "Trebuchet MS", size: 14, color: "#1f2933"},
+        margin: {t: 55, l: 60, r: 20, b: 70},
+        paper_bgcolor: "white",
+        plot_bgcolor: "#f8faf9",
+        xaxis: {
+            title: "1 - Specificity (False Positive Rate)",
+            range: [0, 1],
+            gridcolor: "#dde6eb"
+        },
+        yaxis: {
+            title: "Sensitivity (True Positive Rate)",
+            range: [0, 1],
+            gridcolor: "#dde6eb"
+        },
+        legend: {
+            orientation: "v",
+            x: 0.02,
+            y: 0.98,
+            bgcolor: "rgba(255,255,255,0.85)",
+            bordercolor: "#d9e3ea",
+            borderwidth: 1
+        },
+        annotations: [
+            {
+                x: 0.70,
+                y: 0.16,
+                text: "AUC = " + d.roc.auc.toFixed(3),
+                showarrow: false,
+                bgcolor: "#ffffff",
+                bordercolor: "#c45c2c",
+                borderpad: 6,
+                font: {
+                    color: "#7c2d12",
+                    size: 13
+                }
+            }
+        ]
+    }, plotConfig);
+}
+
+function drawConfusionMatrix(d) {
+    let cm = d.cm;
+
+    Plotly.react("cmChart", [{
+        z: [
+            [cm.tpr, cm.fnr],
+            [cm.fpr, cm.tnr]
+        ],
+        x: ["Predicted 1", "Predicted 0"],
+        y: ["Actual 1", "Actual 0"],
+        type: "heatmap",
+        colorscale: [
+            [0, "#f5efe6"],
+            [1, "#2d545e"]
+        ],
+        text: [
+            ["TPR: " + cm.tpr.toFixed(3), "FNR: " + cm.fnr.toFixed(3)],
+            ["FPR: " + cm.fpr.toFixed(3), "TNR: " + cm.tnr.toFixed(3)]
+        ],
+        texttemplate: "%{text}",
+        textfont: {size: 17, color: "white"},
+        hovertemplate: "%{y}, %{x}<br>Proportion: %{z:.3f}<extra></extra>",
+        showscale: true,
+        zmin: 0,
+        zmax: 1,
+        colorbar: {
+            title: "Proportion"
+        }
+    }], {
+        height: 395,
+        title: "Normalised Confusion Matrix",
+        font: {family: "Trebuchet MS", size: 14, color: "#1f2933"},
+        margin: {t: 55, l: 80, r: 25, b: 65},
+        paper_bgcolor: "white",
+        plot_bgcolor: "#f8faf9",
+        yaxis: {
+            autorange: "reversed"
+        }
+    }, plotConfig);
+}
+
+// Dashboard update
+function setButtonEvents(groupId, type) {
+    let buttons = document.querySelectorAll("#" + groupId + " button");
+
+    buttons.forEach(btn => {
+        btn.addEventListener("click", function() {
+            buttons.forEach(b => b.classList.remove("active"));
+            this.classList.add("active");
+
+            if (type === "balance") {
+                balanceMethod = this.dataset.value;
+            }
+
+            if (type === "link") {
+                linkFunction = this.dataset.value;
+            }
+
+            updateDashboard();
+        });
+    });
+}
+
+function updateDashboard() {
+    let n = parseInt(document.getElementById("nSlider").value);
+    let percent = parseInt(document.getElementById("imbSlider").value);
+    let p = percent / 100;
+
+    document.getElementById("nText").innerText = n;
+    document.getElementById("imbText").innerText = percent + "%";
+
+    let d = runCalculation(n, p, balanceMethod, linkFunction);
+
+    document.getElementById("totalCard").innerText = d.balanced.n0 + d.balanced.n1;
+    document.getElementById("class1Card").innerText = d.balanced.n1;
+    document.getElementById("class0Card").innerText = d.balanced.n0;
+    document.getElementById("ratioCard").innerText = "1 : " + (d.balanced.n0 / d.balanced.n1).toFixed(1);
+
+    drawClassChart(d);
+    drawLinkChart();
+    drawRocChart(d);
+    drawConfusionMatrix(d);
+
+    document.getElementById("aucFoot").innerText = d.roc.auc.toFixed(3);
+    document.getElementById("accFoot").innerText = d.cm.accuracy.toFixed(3);
+    document.getElementById("sensFoot").innerText = d.cm.sensitivity.toFixed(3);
+    document.getElementById("specFoot").innerText = d.cm.specificity.toFixed(3);
+
+    if (linkFunction === "Cloglog") {
+        document.getElementById("linkFoot").innerText = "Comp. log-log";
+    } else {
+        document.getElementById("linkFoot").innerText = linkFunction;
+    }
+
+    document.getElementById("balFoot").innerText = balanceMethod;
+}
+
+document.getElementById("nSlider").addEventListener("input", updateDashboard);
+document.getElementById("imbSlider").addEventListener("input", updateDashboard);
+
+setButtonEvents("balanceButtons", "balance");
+setButtonEvents("linkButtons", "link");
+
+updateDashboard();
+
+window.addEventListener("resize", function() {
+    Plotly.Plots.resize("classChart");
+    Plotly.Plots.resize("probChart");
+    Plotly.Plots.resize("rocChart");
+    Plotly.Plots.resize("cmChart");
+});
+</script>
+
+</body>
+</html>
